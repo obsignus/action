@@ -94,7 +94,7 @@ function failureOf(error, pdf) {
 /** Runs the timestamp operation; throws an Error whose message fails the step. */
 export async function timestampFiles({ runtime, api, cwd, env }) {
   const patterns = runtime.lines('files');
-  if (patterns.length === 0) throw new InputError('files is empty: give the files to time-stamp, one path or pattern per line.');
+  if (patterns.length === 0) throw new InputError('The files input is empty: give the files to time-stamp, one path or pattern per line.');
   const pdf = runtime.boolean('timestamped-pdf');
   const language = runtime.input('language');
   if (language !== '' && language !== 'en' && language !== 'fr') throw new InputError(`language must be en or fr, not "${language}".`);
@@ -104,7 +104,7 @@ export async function timestampFiles({ runtime, api, cwd, env }) {
   // Proof bundles are never time-stamped themselves: a pattern such as dist/* finds those
   // of an earlier step.
   const matched = (await expand(patterns, cwd)).filter((file) => !file.toLowerCase().endsWith(BUNDLE_SUFFIX));
-  if (matched.length === 0) throw new InputError(`No file matches files (${patterns.join(', ')}). Nothing was time-stamped.`);
+  if (matched.length === 0) throw new InputError(`No file matches the files input: ${patterns.join(', ')}. Nothing was time-stamped.`);
 
   const items = [];
   for (const file of matched) {
@@ -113,10 +113,10 @@ export async function timestampFiles({ runtime, api, cwd, env }) {
     if (size === 0) runtime.warning(`${item.shown} is empty: there is nothing to time-stamp, and it was left out.`);
     else items.push(item);
   }
-  if (items.length === 0) throw new InputError('Every file that files matches is empty. Nothing was time-stamped.');
+  if (items.length === 0) throw new InputError('Every file that the files input matches is empty. Nothing was time-stamped.');
   if (items.length > maxFiles) {
     throw new InputError(
-      `files matches ${count(items.length, 'file')}, more than max-files allows (${maxFiles}). Each file uses one time stamp: ` +
+      `The files input matches ${count(items.length, 'file')}, more than max-files allows (${maxFiles}). Each file uses one time stamp: ` +
       'check the patterns, or raise max-files. Nothing was time-stamped.',
     );
   }

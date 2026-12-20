@@ -38,6 +38,6 @@ test('a refusal of the quota route is worded like the others', async (t) => {
   const ws = await workspace(t);
   const run = await runAction(t, { cwd: ws.dir, api, inputs: { operation: 'quota', files: 'dist/*' } });
   assert.equal(run.code, 1);
-  assert.deepEqual(run.warnings, ['files is not used by the quota operation: it was ignored.']);
+  assert.deepEqual(run.warnings, ['The files input is not used by the quota operation: it was ignored.']);
   assert.match(run.errors[0], /^Obsignus did not accept the API key/);
 });

@@ -101,18 +101,18 @@ test('nothing is sent when files matches nothing, names a missing file, or match
   const ws = await workspace(t, { 'dist/a.bin': 'a', 'dist/b.bin': 'b', 'dist/c.bin': 'c' });
 
   const none = await runAction(t, { cwd: ws.dir, api, inputs: { files: 'build/*.zip' } });
-  assert.deepEqual(none.errors, ['No file matches files (build/*.zip). Nothing was time-stamped.']);
+  assert.deepEqual(none.errors, ['No file matches the files input: build/*.zip. Nothing was time-stamped.']);
 
   const missing = await runAction(t, { cwd: ws.dir, api, inputs: { files: 'dist/a.bin\ndist/z.bin' } });
-  assert.deepEqual(missing.errors, ['dist/z.bin, in files, does not exist.']);
+  assert.deepEqual(missing.errors, ['dist/z.bin, in the files input, does not exist.']);
 
   const many = await runAction(t, { cwd: ws.dir, api, inputs: { files: 'dist/*', 'max-files': '2' } });
   assert.deepEqual(many.errors, [
-    'files matches 3 files, more than max-files allows (2). Each file uses one time stamp: check the patterns, or raise max-files. Nothing was time-stamped.',
+    'The files input matches 3 files, more than max-files allows (2). Each file uses one time stamp: check the patterns, or raise max-files. Nothing was time-stamped.',
   ]);
 
   const empty = await runAction(t, { cwd: ws.dir, api, inputs: { files: '' } });
-  assert.deepEqual(empty.errors, ['files is empty: give the files to time-stamp, one path or pattern per line.']);
+  assert.deepEqual(empty.errors, ['The files input is empty: give the files to time-stamp, one path or pattern per line.']);
 
   for (const run of [none, missing, many, empty]) assert.equal(run.code, 1);
   assert.equal(api.calls.length, 0);
@@ -267,7 +267,7 @@ test('an input the operation does not read is pointed out', async (t) => {
   const ws = await workspace(t, { 'a.txt': 'a' });
   const run = await runAction(t, { cwd: ws.dir, api, inputs: { files: 'a.txt', 'documents-dir': 'docs', 'timestamped-pdf': 'false' } });
   assert.equal(run.code, 0, run.log);
-  assert.deepEqual(run.warnings, ['documents-dir is not used by the timestamp operation: it was ignored.']);
+  assert.deepEqual(run.warnings, ['The documents-dir input is not used by the timestamp operation: it was ignored.']);
 });
 
 test('a bundle that cannot be written where planned is kept in the temporary folder of the runner', async (t) => {

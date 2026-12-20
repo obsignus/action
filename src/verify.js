@@ -154,7 +154,7 @@ function lineOf(result) {
 /** Runs the verify operation; throws an Error whose message fails the step. */
 export async function verifyFiles({ runtime, api, cwd }) {
   const patterns = runtime.lines('files');
-  if (patterns.length === 0) throw new InputError('files is empty: give the proof bundles to verify, one path or pattern per line.');
+  if (patterns.length === 0) throw new InputError('The files input is empty: give the proof bundles to verify, one path or pattern per line.');
   const documentsInput = runtime.input('documents-dir');
   let documentsDir;
   if (documentsInput !== '') {
@@ -164,7 +164,7 @@ export async function verifyFiles({ runtime, api, cwd }) {
     }
   }
   const proofs = await expand(patterns, cwd);
-  if (proofs.length === 0) throw new InputError(`No file matches files (${patterns.join(', ')}). Nothing was verified.`);
+  if (proofs.length === 0) throw new InputError(`No file matches the files input: ${patterns.join(', ')}. Nothing was verified.`);
 
   runtime.info(`Verifying ${count(proofs.length, 'proof')}.`);
   const results = [];

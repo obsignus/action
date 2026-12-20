@@ -171,8 +171,8 @@ test('documents-dir must be a folder, and files must name proofs', async (t) => 
   const noFolder = await runAction(t, { cwd: ws.dir, api, inputs: { operation: 'verify', files: '*.zip', 'documents-dir': 'dist' } });
   assert.deepEqual(noFolder.errors, ['documents-dir, dist, is not a folder. Nothing was verified.']);
   const none = await runAction(t, { cwd: ws.dir, api, inputs: { operation: 'verify', files: 'proofs/*.zip' } });
-  assert.deepEqual(none.errors, ['No file matches files (proofs/*.zip). Nothing was verified.']);
+  assert.deepEqual(none.errors, ['No file matches the files input: proofs/*.zip. Nothing was verified.']);
   const ignored = await runAction(t, { cwd: ws.dir, api, inputs: { operation: 'verify', files: 'none.zip', 'output-dir': 'proofs' } });
-  assert.deepEqual(ignored.warnings, ['output-dir is not used by the verify operation: it was ignored.']);
+  assert.deepEqual(ignored.warnings, ['The output-dir input is not used by the verify operation: it was ignored.']);
   assert.equal(api.calls.length, 0);
 });

@@ -41,7 +41,7 @@ export async function main({ env = process.env, cwd = process.cwd(), write } = {
     for (const name of OPTIONAL) {
       const value = runtime.input(name);
       if (value !== '' && !(name === 'timestamped-pdf' && value.toLowerCase() === 'false') && !USED[operation].includes(name)) {
-        runtime.warning(`${name} is not used by the ${operation} operation: it was ignored.`);
+        runtime.warning(`The ${name} input is not used by the ${operation} operation: it was ignored.`);
       }
     }
     const api = createClient({

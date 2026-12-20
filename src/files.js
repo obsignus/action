@@ -42,7 +42,7 @@ async function filesOf(pattern, cwd, { mustExist }) {
   const target = path.resolve(cwd, pattern);
   const stats = await fs.stat(target).catch(() => null);
   if (!stats) {
-    if (mustExist) throw new InputError(`${pattern}, in files, does not exist.`);
+    if (mustExist) throw new InputError(`${pattern}, in the files input, does not exist.`);
     return [];
   }
   if (stats.isFile()) return [target];
@@ -57,7 +57,7 @@ async function filesOf(pattern, cwd, { mustExist }) {
 export async function expand(patterns, cwd) {
   const include = patterns.filter((line) => !line.startsWith('!'));
   const exclude = patterns.filter((line) => line.startsWith('!')).map((line) => line.slice(1).trim()).filter(Boolean);
-  if (include.length === 0) throw new InputError('files names no file: give a path or a pattern, one per line.');
+  if (include.length === 0) throw new InputError('The files input names no file: give a path or a pattern, one per line.');
   const found = new Map();
   for (const pattern of include) {
     for (const file of await filesOf(pattern, cwd, { mustExist: true })) found.set(keyOf(file), path.resolve(file));
