@@ -38,7 +38,7 @@ jobs:
       - run: make dist
 
       - name: Time-stamp the files of the release
-        uses: obsignus/action@1.0.0
+        uses: obsignus/action@v1
         with:
           api-key: ${{ secrets.OBSIGNUS_API_KEY }}
           files: dist/*
@@ -55,7 +55,7 @@ Each file of `dist/` gets its proof bundle next to it, under its own name follow
 
 ```yaml
       - name: Time-stamp the reports
-        uses: obsignus/action@1.0.0
+        uses: obsignus/action@v1
         with:
           api-key: ${{ secrets.OBSIGNUS_API_KEY }}
           files: reports/**/*.pdf
@@ -72,7 +72,7 @@ GitHub deletes the artifacts of a workflow after 90 days by default. Keep the pr
 ### Time-stamped PDFs
 
 ```yaml
-      - uses: obsignus/action@1.0.0
+      - uses: obsignus/action@v1
         with:
           api-key: ${{ secrets.OBSIGNUS_API_KEY }}
           files: contracts/*.pdf
@@ -85,7 +85,7 @@ Each PDF, of up to 25 MB, is sent to Obsignus, which reads it in memory and does
 
 ```yaml
       - name: Check that the files are the ones time-stamped
-        uses: obsignus/action@1.0.0
+        uses: obsignus/action@v1
         with:
           api-key: ${{ secrets.OBSIGNUS_API_KEY }}
           operation: verify
@@ -99,7 +99,7 @@ Each proof bundle is checked as it is, without unzipping it, with the file it ti
 ```yaml
       - name: Read the balance of the API key
         id: balance
-        uses: obsignus/action@1.0.0
+        uses: obsignus/action@v1
         with:
           api-key: ${{ secrets.OBSIGNUS_API_KEY }}
           operation: quota
@@ -162,7 +162,7 @@ An entry of `results` for `timestamp`:
 
 Every request carries `User-Agent: obsignus-action/<version>`. Mention it when you contact support: it tells your requests apart in the logs of the API.
 
-Pin the action to a version, as above, or to the full SHA of its commit, with the version in a comment: `obsignus/action@<SHA> # 1.0.0`. GitHub recommends the SHA as the safest choice.
+`obsignus/action@v1`, as above, follows the latest version 1.x.x. To pin one version, write `obsignus/action@v1.0.0`, or the full SHA of its commit with the version in a comment, `obsignus/action@<SHA> # v1.0.0`: GitHub recommends the SHA as the safest choice.
 
 ## Development
 
@@ -176,9 +176,9 @@ runs the tests against a fake Obsignus API on a local port: no key and no networ
 
 ### Releasing
 
-1. Set the version in `package.json` and in the examples of this README, and date its section in `CHANGELOG.md`.
+1. Set the version in `package.json` and in the pinning example of this README, and date its section in `CHANGELOG.md`.
 2. Run `npm test`.
-3. Commit, then push a tag named after the version, by its ref: `git push origin refs/tags/1.2.3`. The **Release** workflow runs the tests, then creates the GitHub release of the tag from its section of `CHANGELOG.md`.
+3. Commit, then push an annotated tag named `v` and the version, by its ref: `git push origin refs/tags/v1.2.3`. The **Release** workflow runs the tests, creates the GitHub release of the tag from its section of `CHANGELOG.md`, and moves the tag of the major version, `v1`, to it.
 4. On GitHub, edit that release, tick **Publish this Action to the GitHub Marketplace**, and update it: the Marketplace lists the version.
 
 ## Resources

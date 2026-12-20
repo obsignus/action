@@ -18,10 +18,12 @@ elle doit figurer dans le CLAUDE.md de chaque depot.
 - **Valider en local**, pas sur GitHub Actions : `npm test` tourne contre une fausse API, sans
   cle ni reseau. Pas de CI sur les pushes ; `ci.yml` (Linux et Windows, Node 24) se lance a
   la main (`workflow_dispatch`) avant une release. Regrouper les commits avant de pousser.
-- **Chaque version publiee a son tag et sa release GitHub** (regle du 22/11/2026). Tag annote
-  `X.Y.Z`, sans `v`, pousse par sa ref (`git push origin refs/tags/X.Y.Z`, jamais `--tags`) ;
-  le texte de la release reprend l'entree du CHANGELOG mot pour mot : `release.yml` la cree
-  sur le tag. Procedure complete : README, section Releasing.
+- **Chaque version publiee a son tag et sa release GitHub** (regle du 22/11/2026). Ici, tag
+  annote `vX.Y.Z`, avec le `v` : exception a la regle `X.Y.Z` decidee par Jamal le 20/12/2026
+  pour les GitHub Actions, comme `pdfkiln/setup` et la doc de GitHub. Pousse par sa ref
+  (`git push origin refs/tags/vX.Y.Z`, jamais `--tags`) ; `release.yml` cree la release, dont
+  le texte reprend l'entree du CHANGELOG mot pour mot, puis deplace le tag `vX` sur la
+  version. Procedure complete : README, section Releasing.
 - **Depot suivi en « Watch → All Activity »** (regle du 10/12/2026).
 
 ## Ce depot
@@ -31,7 +33,12 @@ elle doit figurer dans le CLAUDE.md de chaque depot.
   (`"private": true`).
 - Aucune dependance : le runner execute les sources telles quelles, sans `node_modules` ni
   build. `src/zip.js` reprend celui de `obsignus/mcp` : une correction s'y reporte.
-- Un tag publie ne se deplace pas : une correction sort dans une nouvelle version.
+- Un tag de version publie (`v1.0.0`) ne se deplace pas : une correction sort dans une
+  nouvelle version. Seul le tag de la version majeure (`v1`) suit, deplace par `release.yml`.
+- Fiche du Marketplace : le README et `action.yml`. Chaque release s'y publie en cochant
+  « Publish this Action to the GitHub Marketplace » sur la release (Security, Publishing).
+- Essai reel avant une release : `e2e.yml` du depot prive `obsignus/action-test`, lance a la
+  main, avec la cle de test de son secret `OBSIGNUS_API_KEY` (posee par Jamal).
 - Jamais de cle live ni d'appel a l'API de production depuis les tests ou un essai : un
   horodatage live consomme un vrai jeton. Un essai de bout en bout se fait contre une
   instance locale du site, ou sur un runner GitHub avec une cle de test, en le moins de runs

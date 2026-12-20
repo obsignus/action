@@ -127,11 +127,13 @@ test('action.yml, the code and the README name the same outputs', async () => {
   assert.deepEqual([...set].sort(), [...outputs].sort());
 });
 
-test('the README uses this version, and the changelog has its section', async () => {
+test('the README uses the tags of this version, and the changelog has its section', async () => {
+  // The examples follow the tag of the major version, v1; the pinning example names this one.
+  const major = `v${pkg.version.split('.')[0]}`;
   const used = [...readme.matchAll(/obsignus\/action@([^\s`]+)/g)].map((match) => match[1]);
-  assert.ok(used.length > 0);
-  assert.deepEqual(used.filter((ref) => ref !== pkg.version && ref !== '<SHA>'), []);
-  assert.match(readme, new RegExp(`# ${pkg.version.replaceAll('.', '\\.')}\``));
+  assert.ok(used.includes(major));
+  assert.deepEqual(used.filter((ref) => ![major, `v${pkg.version}`, '<SHA>'].includes(ref)), []);
+  assert.match(readme, new RegExp(`# v${pkg.version.replaceAll('.', '\\.')}\``));
   assert.match(await read('CHANGELOG.md'), new RegExp(`^## ${pkg.version.replaceAll('.', '\\.')} \\(\\d{4}-\\d{2}-\\d{2}\\)$`, 'm'));
 });
 

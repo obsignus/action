@@ -1,17 +1,19 @@
-# Creates the GitHub release of a version tag, once the tests pass. The action is served
-# from the tag itself: there is no package to publish.
+# Creates the GitHub release of a version tag once the tests pass, then moves the tag of
+# the major version to it. The action is served from the tags themselves: there is no
+# package to publish.
 #
-# To release: set the version in package.json and in the examples of the README, date its
-# section in CHANGELOG.md, commit, then push a tag named after the version, by its ref.
-# The notes of the release are that section, word for word.
+# To release: set the version in package.json and in the pinning example of the README,
+# date its section in CHANGELOG.md, commit, then push an annotated tag named v and the
+# version, by its ref. The notes of the release are that section, word for word.
 
 name: Release
 
 on:
   push:
     tags:
-      # Matches 1.0.0, 1.2.3, 2.0.0-rc.1, etc.
-      - '*.*.*'
+      # Matches v1.0.0, v1.2.3, v2.0.0-rc.1, etc. The tag of the major version, v1, does
+      # not match.
+      - 'v*.*.*'
 
 permissions:
   contents: read
@@ -22,7 +24,7 @@ jobs:
     runs-on: ubuntu-latest
 
     permissions:
-      # Creates the release of the tag; nothing else in this job writes.
+      # Creates the release of the tag and moves the tag of the major version.
       contents: write
 
     steps:
@@ -39,7 +41,7 @@ jobs:
         run: npm test
 
       - name: The tag is the version of the action
-        run: test "$(node -p "require('./package.json').version")" = "$GITHUB_REF_NAME"
+        run: test "v$(node -p "require('./package.json').version")" = "$GITHUB_REF_NAME"
 
       - name: Create the release from the CHANGELOG section
         env:
@@ -52,14 +54,32 @@ jobs:
             echo "The release $TAG exists already: nothing to do."
             exit 0
           fi
-          # The section under "## <tag> (<date>)", without the blank lines around it.
-          awk -v v="$TAG" 'index($0, "## " v " ") == 1 {f=1; next} /^## / && f {exit} f {l[++n]=$0}
+          # The section under "## <version> (<date>)", without the blank lines around it.
+          awk -v v="${TAG#v}" 'index($0, "## " v " ") == 1 {f=1; next} /^## / && f {exit} f {l[++n]=$0}
             END {s=1; while (s<=n && l[s]=="") s++; e=n; while (e>=s && l[e]=="") e--; for (i=s; i<=e; i++) print l[i]}' \
             CHANGELOG.md > notes.md
           if [ ! -s notes.md ]; then
-            echo "::error::CHANGELOG.md has no section for $TAG"
+            echo "::error::CHANGELOG.md has no section for ${TAG#v}"
             exit 1
           fi
           flag=''
           case "$TAG" in *-*) flag='--prerelease' ;; esac
           gh release create "$TAG" --verify-tag --title "$TAG" --notes-file notes.md ${flag:+"$flag"}
+
+      # Workflows that use obsignus/action@v1 get this version. A pre-release leaves it.
+      - name: Move the tag of the major version
+        if: ${{ !contains(github.ref_name, '-') }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          major="${TAG%%.*}"
+          sha="$(git rev-parse 'HEAD^{commit}')"
+          if gh api "repos/$GH_REPO/git/ref/tags/$major" > /dev/null 2>&1; then
+            gh api -X PATCH "repos/$GH_REPO/git/refs/tags/$major" -f sha="$sha" -F force=true > /dev/null
+          else
+            gh api -X POST "repos/$GH_REPO/git/refs" -f ref="refs/tags/$major" -f sha="$sha" > /dev/null
+          fi
+          echo "$major now points to $sha, the commit of $TAG."
