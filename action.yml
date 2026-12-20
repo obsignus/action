@@ -1,0 +1,63 @@
+name: Obsignus
+description: >-
+  Give the files of your workflow a qualified eIDAS time stamp, sending only their hash, and verify their proof bundles.
+author: Obsignus
+
+branding:
+  icon: clock
+  color: red
+
+inputs:
+  api-key:
+    description: >-
+      Your Obsignus API key, from a secret of the repository such as OBSIGNUS_API_KEY. A live key, obs_live_, makes
+      qualified time stamps; a test key, obs_test_, makes free test time stamps, which have no value as proof.
+    required: true
+  operation:
+    description: >-
+      What the step does: timestamp time-stamps the files, verify checks proof bundles, quota reads the balance of the
+      key.
+    default: timestamp
+  files:
+    description: >-
+      The files to time-stamp, or the proof bundles to verify: one path or glob pattern per line, relative to the
+      workspace. A folder takes every file in it. A line that starts with ! leaves files out.
+  timestamped-pdf:
+    description: >-
+      Send each file, a PDF of up to 25 MB, so that it comes back with the time stamp inside it. By default only the
+      SHA-256 hash of each file is sent.
+    default: 'false'
+  language:
+    description: >-
+      Language of the attestation in each proof bundle, en or fr. By default, the attestation is in the language of the
+      Obsignus account.
+  output-dir:
+    description: >-
+      Folder where the proof bundles are written, created when needed. By default each bundle is written next to its
+      file, and named after it, app.tar.gz.obsignus.zip for app.tar.gz.
+  documents-dir:
+    description: >-
+      For verify, the folder of the files the proofs time-stamp. By default each file is looked for next to its proof.
+  max-files:
+    description: >-
+      The most files one run may time-stamp, each one using a time stamp. When more files match, nothing is sent.
+    default: '100'
+
+outputs:
+  bundles:
+    description: >-
+      The proof bundles written by timestamp, one path per line.
+  results:
+    description: >-
+      JSON. For timestamp, one entry per file, with its hash, its proof bundle and the time of its time stamp; for
+      verify, the report of each proof; for quota, the balance as the API returns it.
+  verdict:
+    description: >-
+      For verify, intact when every proof is intact, otherwise the worst verdict found, modified, unsigned or invalid.
+  remaining:
+    description: >-
+      For quota, the time stamps the key may still make; for a test key, those of today.
+
+runs:
+  using: node24
+  main: src/index.js

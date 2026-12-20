@@ -1,0 +1,17 @@
+# One grouped pull request a month for the actions of the workflows, security fixes
+# grouped too. Dependabot only opens pull requests: merging and releases stay manual. The
+# cooldown keeps versions younger than three days out. The action has no npm dependency.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    cooldown:
+      default-days: 3
+    groups:
+      github-actions:
+        patterns: ["*"]
+      github-actions-security:
+        applies-to: security-updates
+        patterns: ["*"]

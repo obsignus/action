@@ -1,0 +1,65 @@
+# Creates the GitHub release of a version tag, once the tests pass. The action is served
+# from the tag itself: there is no package to publish.
+#
+# To release: set the version in package.json and in the examples of the README, date its
+# section in CHANGELOG.md, commit, then push a tag named after the version, by its ref.
+# The notes of the release are that section, word for word.
+
+name: Release
+
+on:
+  push:
+    tags:
+      # Matches 1.0.0, 1.2.3, 2.0.0-rc.1, etc.
+      - '*.*.*'
+
+permissions:
+  contents: read
+
+jobs:
+  release:
+    name: GitHub release
+    runs-on: ubuntu-latest
+
+    permissions:
+      # Creates the release of the tag; nothing else in this job writes.
+      contents: write
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+
+      - name: Test
+        run: npm test
+
+      - name: The tag is the version of the action
+        run: test "$(node -p "require('./package.json').version")" = "$GITHUB_REF_NAME"
+
+      - name: Create the release from the CHANGELOG section
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          if gh release view "$TAG" > /dev/null 2>&1; then
+            echo "The release $TAG exists already: nothing to do."
+            exit 0
+          fi
+          # The section under "## <tag> (<date>)", without the blank lines around it.
+          awk -v v="$TAG" 'index($0, "## " v " ") == 1 {f=1; next} /^## / && f {exit} f {l[++n]=$0}
+            END {s=1; while (s<=n && l[s]=="") s++; e=n; while (e>=s && l[e]=="") e--; for (i=s; i<=e; i++) print l[i]}' \
+            CHANGELOG.md > notes.md
+          if [ ! -s notes.md ]; then
+            echo "::error::CHANGELOG.md has no section for $TAG"
+            exit 1
+          fi
+          flag=''
+          case "$TAG" in *-*) flag='--prerelease' ;; esac
+          gh release create "$TAG" --verify-tag --title "$TAG" --notes-file notes.md ${flag:+"$flag"}

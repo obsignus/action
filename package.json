@@ -1,0 +1,22 @@
+{
+  "name": "@obsignus/action",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Official GitHub Action of the Obsignus API: give the files of a workflow a qualified electronic time stamp under the EU eIDAS regulation, sending only their hash, and verify time stamps.",
+  "license": "MIT",
+  "homepage": "https://obsignus.com/api/",
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/obsignus/action.git"
+  },
+  "bugs": {
+    "url": "https://github.com/obsignus/action/issues"
+  },
+  "scripts": {
+    "test": "node --test test/*.test.js"
+  }
+}

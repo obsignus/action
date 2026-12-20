@@ -1,0 +1,33 @@
+name: CI
+
+# Run by hand only, before a release: the tests run locally with `npm test`. Nothing runs
+# on a push.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    # The action reads and writes the files of the runner: both path conventions are tested.
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # The runtime the runner gives the action: node24 in action.yml.
+      - name: Set up Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+
+      # No dependency to install: the tests run on the sources, against a fake API.
+      - name: Test
+        run: npm test
