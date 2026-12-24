@@ -44,8 +44,11 @@ const crc32 = (data) => {
   return (c ^ 0xffffffff) >>> 0;
 };
 
-/** A ZIP archive of the given entries ({ name: content }), stored or deflated. */
-export function makeZip(files, { deflate = true } = {}) {
+/**
+ * A ZIP archive of the given entries ({ name: content }), stored or deflated. Without
+ * `utf8Flag`, its names are in UTF-8 without saying so, as the Finder of macOS writes them.
+ */
+export function makeZip(files, { deflate = true, utf8Flag = true } = {}) {
   const locals = [];
   const centrals = [];
   let offset = 0;
@@ -56,7 +59,7 @@ export function makeZip(files, { deflate = true } = {}) {
     const local = Buffer.alloc(30);
     local.writeUInt32LE(0x04034b50, 0);
     local.writeUInt16LE(20, 4);
-    local.writeUInt16LE(0x800, 6);
+    local.writeUInt16LE(utf8Flag ? 0x800 : 0, 6);
     local.writeUInt16LE(deflate ? 8 : 0, 8);
     local.writeUInt32LE(crc32(content), 14);
     local.writeUInt32LE(data.length, 18);
@@ -66,7 +69,7 @@ export function makeZip(files, { deflate = true } = {}) {
     central.writeUInt32LE(0x02014b50, 0);
     central.writeUInt16LE(20, 4);
     central.writeUInt16LE(20, 6);
-    central.writeUInt16LE(0x800, 8);
+    central.writeUInt16LE(utf8Flag ? 0x800 : 0, 8);
     central.writeUInt16LE(deflate ? 8 : 0, 10);
     central.writeUInt32LE(crc32(content), 16);
     central.writeUInt32LE(data.length, 20);
@@ -94,8 +97,12 @@ export const makeEnvelope = (name, content) => makeZip({
   'META-INF/timestamp.tst': TOKEN,
 }, { deflate: false });
 
-/** A proof bundle as Obsignus makes it: the object, the token, the attestation and the journal. */
-export function makeBundle({ object, content, document, format, mode = 'live', id = 'ts_0123456789abcdef0123' }) {
+/**
+ * A proof bundle as Obsignus makes it: the object, the token, the attestation and the journal.
+ * `kept` adds files to it, as a person who keeps their file with its proof does; `folder`
+ * and `zip` change how the archive is made.
+ */
+export function makeBundle({ object, content, document, format, mode = 'live', id = 'ts_0123456789abcdef0123', kept = {}, folder = '', zip }) {
   const journal = {
     seal_id: id, service: 'Obsignus', mode, level: { tsr: 'RFC3161', pdf: 'PAdES-DTS-LT', asics: 'ASiC-S-TST' }[format], format,
     document: { name: document, size_bytes: null, sha256: '0'.repeat(64) },
@@ -105,14 +112,16 @@ export function makeBundle({ object, content, document, format, mode = 'live', i
       { event: 'returned', at: TIME, file: object },
     ],
   };
-  return makeZip({
+  const files = {
+    ...kept,
     [object]: content,
     'timestamp.tsr': TSR,
     'certificates.pem': '-----BEGIN CERTIFICATE-----\n-----END CERTIFICATE-----\n',
     SHA256SUMS: '',
     'attestation.txt': 'Attestation',
     'journal.json': JSON.stringify(journal),
-  });
+  };
+  return makeZip(Object.fromEntries(Object.entries(files).map(([name, value]) => [folder + name, value])), zip);
 }
 
 /** A temporary folder with the given files, removed when the test ends. */

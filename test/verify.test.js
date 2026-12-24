@@ -1,12 +1,14 @@
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
+import fs from 'node:fs/promises';
+import path from 'node:path';
 import { test } from 'node:test';
 
 import { PDF, REPORT, TOKEN, TSR, fakeApi, makeBundle, makeEnvelope, makeZip, runAction, workspace } from './helpers.js';
 
 const sha256 = (data) => createHash('sha256').update(data).digest('hex');
 
-const hashBundle = (document) => makeBundle({ object: `${document}.tsr`, content: TSR, document, format: 'tsr' });
+const hashBundle = (document, more) => makeBundle({ object: `${document}.tsr`, content: TSR, document, format: 'tsr', ...more });
 
 const MISMATCH = {
   ...REPORT, verdict: 'invalid', reason: 'digest_mismatch',
@@ -50,6 +52,103 @@ test('a bundle under the name Obsignus gives it is checked too, with the file na
   const run = await runAction(t, { cwd: ws.dir, api, inputs: { operation: 'verify', files: 'obsignus-*.zip' } });
   assert.equal(run.code, 0, run.log);
   assert.equal(api.calls[0].fields.sha256, sha256(PDF));
+});
+
+// The API as it judges a hash: intact for the content time-stamped, not for another one.
+const judge = (content) => (call) => (call.fields.sha256 === sha256(content) ? undefined : { body: MISMATCH });
+
+test('a bundle that also holds its file is checked as it is, with the hash of that file', async (t) => {
+  const api = await fakeApi(t, judge(PDF));
+  const ws = await workspace(t, { 'devis.zip': hashBundle('devis.pdf', { kept: { 'devis.pdf': PDF } }) });
+  const run = await runAction(t, { cwd: ws.dir, api, inputs: { operation: 'verify', files: 'devis.zip' } });
+  assert.equal(run.code, 0, run.log);
+  // The file itself is never sent: its hash and the token only.
+  assert.equal(api.calls.length, 1);
+  assert.deepEqual(api.calls[0].fields, { sha256: sha256(PDF) });
+  assert.deepEqual(api.calls[0].files.map((file) => [file.field, file.name]), [['signature', 'devis.pdf.tsr']]);
+  assert.deepEqual(api.calls[0].files[0].content, TSR);
+  assert.equal(run.outputs.verdict, 'intact');
+  assert.deepEqual(JSON.parse(run.outputs.results)[0].checked, { proof: 'devis.zip', kind: 'bundle', document: 'devis.pdf, in the bundle', sent: 'hash' });
+  assert.match(run.log, /devis\.zip: intact\. .* File checked: devis\.pdf, in the bundle\./);
+});
+
+test('the file next to the bundle, or in documents-dir, goes before the one in the bundle', async (t) => {
+  const api = await fakeApi(t, judge('binary'));
+  const bundle = hashBundle('app.tar.gz', { kept: { 'app.tar.gz': 'binary' } });
+  const ws = await workspace(t, { 'here/app.tar.gz': 'rebuilt', 'here/app.zip': bundle, 'proofs/app.zip': bundle, 'dist/app.tar.gz': 'other' });
+  const beside = await runAction(t, { cwd: ws.dir, api, inputs: { operation: 'verify', files: 'here/app.zip' } });
+  assert.equal(beside.code, 1);
+  assert.equal(JSON.parse(beside.outputs.results)[0].checked.document, 'here/app.tar.gz');
+  const apart = await runAction(t, { cwd: ws.dir, api, inputs: { operation: 'verify', files: 'proofs/app.zip', 'documents-dir': 'dist' } });
+  assert.equal(apart.code, 1);
+  assert.equal(JSON.parse(apart.outputs.results)[0].checked.document, 'dist/app.tar.gz');
+  assert.deepEqual(api.calls.map((call) => call.fields.sha256), [sha256('rebuilt'), sha256('other')]);
+});
+
+test('a file changed in the bundle fails the step', async (t) => {
+  const api = await fakeApi(t, judge('binary'));
+  const ws = await workspace(t, { 'app.zip': hashBundle('app.tar.gz', { kept: { 'app.tar.gz': 'changed' } }) });
+  const run = await runAction(t, { cwd: ws.dir, api, inputs: { operation: 'verify', files: 'app.zip' } });
+  assert.equal(run.code, 1);
+  assert.deepEqual(api.calls.map((call) => call.fields), [{ sha256: sha256('changed') }]);
+  assert.equal(run.outputs.verdict, 'invalid');
+  assert.match(run.log, /app\.zip: invalid\. app\.tar\.gz, in the bundle is not the file that was time-stamped/);
+});
+
+test('a bundle zipped again with its file is recognised, whatever wrote the names', async (t) => {
+  // The proof is named by Obsignus, which composes the accents and closes up the blanks.
+  const original = 'devis  e\u0301te\u0301.pdf';
+  const make = (more) => hashBundle('devis \u00e9t\u00e9.pdf', { kept: { [original]: PDF }, folder: 'site/', ...more });
+  // A long name is cut to 120 characters, its extension kept.
+  const long = `${'a'.repeat(130)}.pdf`;
+  const api = await fakeApi(t, judge(PDF));
+  const ws = await workspace(t, {
+    'long.zip': hashBundle(`${'a'.repeat(116)}.pdf`, { kept: { [long]: PDF } }),
+    'macos.zip': make({ zip: { utf8Flag: false } }),
+    'windows.zip': make(),
+  });
+  const run = await runAction(t, { cwd: ws.dir, api, inputs: { operation: 'verify', files: '*.zip' } });
+  assert.equal(run.code, 0, run.log);
+  assert.deepEqual(JSON.parse(run.outputs.results).map((result) => result.checked.document),
+    [long, original, original].map((name) => `${name}, in the bundle`));
+});
+
+test('a bundle with two files that are not a file and its proof is refused', async (t) => {
+  const api = await fakeApi(t);
+  const ws = await workspace(t, {
+    'other.zip': hashBundle('devis.pdf', { kept: { 'facture.pdf': PDF } }),
+    'three.zip': hashBundle('devis.pdf', { kept: { 'devis.pdf': PDF, 'notes.txt': 'x' } }),
+  });
+  const run = await runAction(t, { cwd: ws.dir, api, inputs: { operation: 'verify', files: '*.zip' } });
+  assert.equal(run.code, 1);
+  assert.equal(api.calls.length, 0);
+  assert.deepEqual(run.errors, [
+    'other.zip is a ZIP archive, but not an Obsignus proof bundle or an .asics envelope.',
+    'three.zip is a ZIP archive, but not an Obsignus proof bundle or an .asics envelope.',
+    'Of 2 proofs, not checked: other.zip, three.zip.',
+  ]);
+});
+
+test('a file that cannot be read in the bundle is asked for', async (t) => {
+  const bundle = hashBundle('devis.pdf', { kept: { 'devis.pdf': PDF } });
+  // The file is the first entry: its method becomes one that no one reads here (LZMA).
+  bundle.writeUInt16LE(14, bundle.indexOf(Buffer.from('504b0102', 'hex')) + 10);
+  const api = await fakeApi(t);
+  const ws = await workspace(t, { 'alone/devis.zip': bundle, 'here/devis.zip': bundle, 'here/devis.pdf': PDF });
+  const run = await runAction(t, { cwd: ws.dir, api, inputs: { operation: 'verify', files: '*/devis.zip' } });
+  assert.equal(run.errors[0], 'The file in alone/devis.zip cannot be read: devis.pdf uses a compression method this action does not read. ' +
+    'Put devis.pdf next to the proof, or set documents-dir to the folder that holds it. Only its SHA-256 hash is sent.');
+  assert.deepEqual(api.calls.map((call) => call.fields), [{ sha256: sha256(PDF) }]);
+});
+
+test('a file too large for a proof is not read, and the way to check a bundle with a large file is given', async (t) => {
+  const api = await fakeApi(t);
+  const ws = await workspace(t, { 'video.zip': '' });
+  await fs.truncate(path.join(ws.dir, 'video.zip'), 60 * 1024 * 1024);
+  const run = await runAction(t, { cwd: ws.dir, api, inputs: { operation: 'verify', files: 'video.zip' } });
+  assert.equal(run.errors[0], 'video.zip weighs 60.0 MB, more than a proof bundle, a time-stamped PDF, an .asics envelope or a .tsr ' +
+    'proof of Obsignus. If it is a proof bundle that also holds a large file, unzip it, then verify its .tsr proof with that file next to it.');
+  assert.equal(api.calls.length, 0);
 });
 
 test('a file that changed fails the step, and every other proof is still checked', async (t) => {

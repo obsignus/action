@@ -1,6 +1,7 @@
 // The verify operation: each proof that `files` names is checked with the file it
-// time-stamps, found by its name next to the proof or in documents-dir. Only the time-stamp
-// token and the hash of that file are sent, except for a time-stamped PDF, sent itself.
+// time-stamps, found by its name next to the proof or in documents-dir, or else in the
+// proof bundle when it was kept there. Only the time-stamp token and the hash of that file
+// are sent, except for a time-stamped PDF, sent itself.
 import fs from 'node:fs/promises';
 import path from 'node:path';
 
@@ -10,7 +11,7 @@ import { STOP_CODES, apiErrorText, networkErrorText } from './messages.js';
 import { cell, count, names, table, utc } from './report.js';
 import { InputError } from './runtime.js';
 import { MAX_FILE_BYTES } from './timestamp.js';
-import { ZipError, isPdf, isTimestampToken, isZip, openBundle, openEnvelope } from './zip.js';
+import { ZipError, isPdf, isTimestampToken, isZip, openBundle, openEnvelope, read } from './zip.js';
 
 const megabytes = (bytes) => `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
 
@@ -29,10 +30,14 @@ const kindOf = (bytes) => {
 async function verifyProof(file, { api, cwd, documentsDir }) {
   const proof = { name: path.basename(file), shown: shown(file, cwd) };
   const { size } = await fs.stat(file);
-  // A proof bundle weighs what its time-stamped PDF weighs, 25 MB at most, with its proof;
-  // beyond that, a file is no proof of Obsignus, and it is not read into memory.
+  // A proof bundle weighs what its time-stamped PDF weighs, 25 MB at most, with its proof.
+  // Beyond that, a file is no proof of Obsignus, or it is a bundle kept with a large file:
+  // it is not read into memory.
   if (size > 2 * MAX_FILE_BYTES + 1024 * 1024) {
-    throw new InputError(`${proof.shown} weighs ${megabytes(size)}: it is not a proof bundle, a time-stamped PDF, an .asics envelope or a .tsr proof of Obsignus.`);
+    throw new InputError(
+      `${proof.shown} weighs ${megabytes(size)}, more than a proof bundle, a time-stamped PDF, an .asics envelope or a .tsr proof ` +
+      'of Obsignus. If it is a proof bundle that also holds a large file, unzip it, then verify its .tsr proof with that file next to it.',
+    );
   }
   const bytes = await fs.readFile(file);
   const lookIn = documentsDir ?? path.dirname(file);
@@ -122,6 +127,21 @@ async function verifyProof(file, { api, cwd, documentsDir }) {
   }
   if (objectKind === 'token') {
     const name = original ?? object.name.replace(/\.tsr$/i, '');
+    // As for an envelope: the file of the same name is checked when it is there, the copy
+    // in the bundle otherwise.
+    if (bundle.file && !(await documentNamed(name))) {
+      let kept;
+      try {
+        kept = read(bytes, bundle.file.entry);
+      } catch (error) {
+        if (!(error instanceof ZipError)) throw error;
+        throw new InputError(
+          `The file in ${proof.shown} cannot be read: ${error.message} Put ${name} next to the proof, or set documents-dir ` +
+          'to the folder that holds it. Only its SHA-256 hash is sent.',
+        );
+      }
+      return sendHash(object.bytes, object.name, sha256Bytes(kept), { kind: 'bundle', document: `${bundle.file.name}, in the bundle` });
+    }
     return sendWithDocument(await requireDocument(name), object.bytes, object.name, { kind: 'bundle' });
   }
   throw new InputError(`${proof.shown} holds ${object.name}, which is not a time-stamp proof this action can check.`);

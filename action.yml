@@ -37,7 +37,8 @@ inputs:
       file, and named after it, app.tar.gz.obsignus.zip for app.tar.gz.
   documents-dir:
     description: >-
-      For verify, the folder of the files the proofs time-stamp. By default each file is looked for next to its proof.
+      For verify, the folder of the files the proofs time-stamp. By default each file is looked for next to its proof. A
+      file that is not there is taken from the proof bundle, when the bundle holds it.
   max-files:
     description: >-
       The most files one run may time-stamp, each one using a time stamp. When more files match, nothing is sent.
