@@ -179,7 +179,7 @@ runs the tests against a fake Obsignus API on a local port: no key and no networ
 1. Set the version in `package.json` and in the pinning example of this README, and date its section in `CHANGELOG.md`.
 2. Run `npm test`.
 3. Commit, then push an annotated tag named `v` and the version, by its ref: `git push origin refs/tags/v1.2.3`. The **Release** workflow runs the tests, creates the GitHub release of the tag from its section of `CHANGELOG.md`, and moves the tag of the major version, `v1`, to it.
-4. On GitHub, edit that release, tick **Publish this Action to the GitHub Marketplace**, and update it: the Marketplace lists the version.
+4. Check that the [Marketplace page](https://github.com/marketplace/actions/obsignus) lists the version: GitHub adds the releases of a listed action by itself.
 
 ## Resources
 

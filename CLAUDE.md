@@ -36,11 +36,12 @@ elle doit figurer dans le CLAUDE.md de chaque depot.
 - Un tag de version publie (`v1.0.0`) ne se deplace pas : une correction sort dans une
   nouvelle version. Seul le tag de la version majeure (`v1`) suit, deplace par `release.yml`.
 - Fiche du Marketplace (https://github.com/marketplace/actions/obsignus, publiee le
-  20/12/2026) : le README et `action.yml`. Chaque release s'y publie en cochant « Publish this
-  Action to the GitHub Marketplace » sur la release : categories Security et Publishing,
-  contact de securite contact@obsignus.com (celui du security.txt du site, jamais l'adresse
-  personnelle que GitHub preremplit). L'enregistrement passe en sudo mode : code 2FA de
-  Jamal ; s'il le demande, GitHub ne rejoue pas le formulaire, le refaire ensuite.
+  20/12/2026) : le README de `main` et `action.yml`. Une release creee par `release.yml` y
+  apparait d'elle-meme (constate le 25/12/2026 avec la v1.0.1) : rien a cocher, donc pas de
+  code 2FA a demander a Jamal. Seule la premiere a demande la case « Publish this Action to
+  the GitHub Marketplace » : categories Security et Publishing, contact de securite
+  contact@obsignus.com (celui du security.txt du site, jamais l'adresse personnelle que GitHub
+  preremplit).
 - Essai reel avant une release : `e2e.yml` du depot prive `obsignus/action-test`, lance a la
   main, avec la cle de test de son secret `OBSIGNUS_API_KEY` (posee par Jamal).
 - Jamais de cle live ni d'appel a l'API de production depuis les tests ou un essai : un
