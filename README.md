@@ -92,7 +92,7 @@ Each PDF, of up to 25 MB, is sent to Obsignus, which reads it in memory and does
           files: dist/*.obsignus.zip
 ```
 
-Each proof bundle is checked as it is, without unzipping it, with the file it time-stamps: the action looks for that file by its name next to the bundle, or in `documents-dir`. Only the time-stamp token and the hash of the file are sent. The step fails when a file is not intact, or when a proof cannot be checked. The `verify` operation also checks time-stamped PDFs, `.asics` envelopes and `.tsr` proofs, and bundles made outside this action, whatever their name.
+Each proof bundle is checked as it is, without unzipping it, with the file it time-stamps: the action looks for that file by its name next to the bundle, or in `documents-dir`, then in the bundle itself, when the file was kept there next to its proof. Only the time-stamp token and the hash of the file are sent. The step fails when a file is not intact, or when a proof cannot be checked. The `verify` operation also checks time-stamped PDFs, `.asics` envelopes and `.tsr` proofs, and bundles made outside this action, whatever their name.
 
 ### Read the balance
 
@@ -162,7 +162,7 @@ An entry of `results` for `timestamp`:
 
 Every request carries `User-Agent: obsignus-action/<version>`. Mention it when you contact support: it tells your requests apart in the logs of the API.
 
-`obsignus/action@v1`, as above, follows the latest version 1.x.x. To pin one version, write `obsignus/action@v1.0.0`, or the full SHA of its commit with the version in a comment, `obsignus/action@<SHA> # v1.0.0`: GitHub recommends the SHA as the safest choice.
+`obsignus/action@v1`, as above, follows the latest version 1.x.x. To pin one version, write `obsignus/action@v1.0.1`, or the full SHA of its commit with the version in a comment, `obsignus/action@<SHA> # v1.0.1`: GitHub recommends the SHA as the safest choice.
 
 ## Development
 
